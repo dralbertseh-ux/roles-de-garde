@@ -2,6 +2,8 @@
 
 Application web de planification des rôles de garde des assistants (sites NDB et ST).
 
+**Site en ligne (démonstration anonymisée) : https://dralbertseh-ux.github.io/roles-de-garde/**
+
 - **Grille NetPlanning** : encodages existants et postes ajoutés, avec les codes couleur du service.
 - **Postes par jour** : B1, B2, B3, C et A par site, et B2 supplémentaires.
 - **Équipes de nuit** : senior, junior, SMUR et coordination par site, avec les écarts entre NetPlanning et le rôle PDF.
