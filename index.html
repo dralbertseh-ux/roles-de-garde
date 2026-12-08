@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rôles de garde des assistants</title><meta name="claude:search" content="Grille de planning mensuel des assistants aux urgences au format NetPlanning, avec un code couleur par type de poste. Les encodages existants sont conservés et des postes de jour B1, B2, B3 et C sont ajoutés sur les sites NDB et ST. On compare les heures par semaine avant et après ajout. Ressemble à un tableau de service hospitalier.">
+<style>
+/* VOICE clinique, sobre · IDEA le tableau NetPlanning du service · PICTURE la grille elle-même · COLOUR les couleurs des sigles NetPlanning, postes ajoutés cerclés de vert · TYPE system-ui · LAYOUT chiffres clés puis grille pleine largeur */
+:root{color-scheme:light;--bg:#f4f6f7;--ink:#1d2b33;--mute:#66757d;--line:#d6dde0;--head:#1e4f5c}
+*{box-sizing:border-box}body{margin:0;font:13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--head);color:#fff;padding:14px 20px}header h1{margin:0;font-size:18px;font-weight:600}header p{margin:4px 0 0;opacity:.85;font-size:12.5px}
+.wrap{padding:14px 20px}
+.kpis{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.kpi{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:150px}
+.kpi b{display:block;font-size:20px}.kpi span{color:var(--mute);font-size:11.5px}
+.tabs{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:wrap;align-items:center}.tabs button{border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:6px;cursor:pointer;font:inherit;min-height:36px}
+.tabs button.on{background:var(--head);color:#fff;border-color:var(--head)}
+.scroll{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;max-height:78vh}
+table{border-collapse:separate;border-spacing:0}th,td{border-right:1px solid #e6ebed;border-bottom:1px solid #e6ebed;padding:0;text-align:center}
+thead th{position:sticky;top:0;background:#cfe9e6;z-index:2;font-weight:600;font-size:11px;padding:3px 2px}
+th.we,td.we{background:#d4dadd}thead th.we{background:#b9c7cb}th.wk,td.wk{background:#eef4f3;font-size:10.5px;padding:0 4px;white-space:nowrap}
+.name{position:sticky;left:0;background:#fde9ee;z-index:1;text-align:left;padding:0 8px;white-space:nowrap;font-size:11.5px;color:#b0294a;min-width:140px}
+.name small{display:block;color:#8a979d;font-size:10px}
+thead th.name{z-index:3;background:#cfe9e6;color:var(--ink)}
+.lab{font-size:9.5px;color:#8a979d;padding:0 4px;white-space:nowrap;background:#f7f9fa}
+td.c{width:44px;min-width:44px;height:20px;vertical-align:middle}
+.k{display:block;margin:1px 2px;border-radius:3px;font-size:9.5px;font-weight:600;color:#fff;padding:1px 0;letter-spacing:-.2px}
+.k.add{outline:2px solid #0a7d2c;outline-offset:-1px}
+tr.sep td{border-bottom:2px solid #c4ccd0}
+.up{color:#0a7d2c;font-weight:700}.lo{color:#b3261e;font-weight:700}.hi{color:#a15c00;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0}.legend div{display:flex;align-items:center;gap:5px;font-size:11.5px}.legend .k{width:44px;display:inline-block}
+.bil td,.bil th{padding:5px 8px;font-size:12px}.bil td.l{text-align:left;white-space:normal;max-width:520px}
+.note{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-top:12px;font-size:12.5px;color:#34444c}.note li{margin:3px 0}
+.hide{display:none}
+.load{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px;font-size:12.5px;color:#34444c}.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:6px;background:#1e4f5c;color:#fff;cursor:pointer;font-weight:600}.btn input{display:none}.btn:focus-within{outline:3px solid #6fa0d8}
+.nuit td{white-space:nowrap}.nuit th.site{background:#1e4f5c;color:#fff}.nuit th.st{background:#5e1f63}.k.inl{display:inline-block;padding:1px 4px;margin-left:4px;vertical-align:1px}.chg{background:#fff6d6}
+</style></head><body>
+<header><h1>Rôles des assistants – janvier 2027 · encodages actuels + postes de jour NDB / ST</h1>
+<p>Rien de ce qui est encodé dans NetPlanning n'est modifié. Chaque jour de semaine reçoit à NDB un B1, un B2 et un A, et à ST un B1, un B3, un B2, un C et un A. Des B2 supplémentaires complètent pour atteindre 48h par semaine, puis s'approcher de 60h quand le repos le permet, sans jamais les dépasser.</p></header>
+<div class="wrap">
+<div class="load"><label class="btn">Charger un planning (.json)<input type="file" id="fichier" accept=".json,application/json"></label>
+<span>Source : <b id="src">–</b></span><span id="msg" class="lo"></span></div>
+<div class="kpis" id="kpis"></div>
+<div class="tabs"><button data-v="grille" class="on">Grille NetPlanning</button><button data-v="jour">Postes par jour</button><button data-v="nuits">Équipes de nuit</button><button data-v="heures">Heures par semaine</button><button data-v="dp">D+ et ajouts</button>
+<span style="flex:1"></span><button id="toggle">Masquer les postes ajoutés</button></div>
+<div id="grille" class="scroll"></div><div id="jour" class="scroll hide"></div><div id="nuits" class="scroll hide"></div><div id="heures" class="scroll hide"></div><div id="dp" class="scroll hide"></div>
+<div class="legend" id="legend"></div>
+<div class="note"><b>Règles appliquées</b><ul>
+<li>Les encodages des captures du 08/12/2026 sont repris tels quels : gardes, congés, cours, simulations, formations, D- et gardes rappelables.</li>
+<li><b>Postes de jour ajoutés en semaine</b> (lundi au vendredi) : à NDB, B1 et A de 8h à 17h30, B2 de 10h à 20h ; à ST, B1, B3, C et A de 8h à 17h30, B2 de 10h à 20h.</li><li><b>B2 supplémentaires</b> (10h–20h, NDB ou ST) : ils sont ajoutés en semaine d'abord. Le week-end, un B2 n'est ajouté que s'il aide à atteindre le quota. Ils visent d'abord 48h de moyenne pour chacun, puis davantage jusqu'à 60h maximum par semaine. Le site varie d'un jour à l'autre pour chaque assistant.</li>
+<li><b>Postes déjà tenus dans le rôle de garde</b>, tous médecins confondus : les nuits (un junior et un senior par site), le SMUR NDB et ST, le tard NDB et les deux tards ST (un seul le week-end). Le week-end, les postes de jour sont tenus par les gardes de jour (G1J, GJJ, SJST, JJST, STJ, GAST). Je n'ai donc rien ajouté sur ces postes.</li>
+<li>Repos : 12h après une nuit (17h–8h30 en semaine, 18h–9h le week-end) et après un tard qui finit à 24h, seul un B2 (10h) est permis le lendemain, ce qui laisse 10h de repos. Pas de poste de jour le jour d'une nuit. Un jour « stop 17h30 » n'accepte que B1, B3 ou C. Rien sur un D-, un souhait de repos, un congé ou une activité.</li>
+<li>Un D+ donne la priorité pour recevoir un poste ce jour-là.</li>
+<li>Heures comptées : un jour de congé en semaine compte 9,6h (48h/5), les cours et simulations comptent leurs heures, et les gardes rappelables comptent 0h. La période calculée va du 4 au 31 janvier (4 semaines). Les assistants sans aucun encodage après le 3 janvier restent hors calcul.</li></ul></div>
+</div>
+<script>
+{
+function start(D){
+const WE=new Set(D.we), A=Object.keys(D.fixe), R=D.res, W=D.semaines;
+const dow=["Ven","Sam","Dim","Lun","Mar","Mer","Jeu"];
+const COL={G1n:"#1d7f86",G1N:"#1d7f86",G1J:"#1d7f86",G2n:"#2a8f7c",GJJ:"#3d8f55",GJN:"#3d8f55",Snn:"#13606b",SNN:"#13606b",SNJ:"#13606b",S24:"#0f5560","24S":"#0f5560",
+Ssn:"#2f6f8f",SSN:"#2f6f8f",SSJ:"#2f6f8f",TANA:"#e58bc4",TAAC:"#6fa0d8","TAAC*":"#6fa0d8",TAW:"#155e63",TST:"#6b2a6e",Gss:"#7b2d82",Gjs:"#8e3b8e",
+SJST:"#5e1f63",JJST:"#6d2a72",SNST:"#5e1f63",JNST:"#6d2a72",STJ:"#7c3f9e",GAST:"#8a7a1e",LDG:"#f2a07b",
+CP:"#ff38d4",CC:"#111",CSC:"#ff6fb5",RF:"#e3241b",R:"#e3241b",GR:"#e3241b",GRN:"#e3241b",GRJ:"#e3241b",SIM:"#1427c9",CO:"#1c34d6",
+FOR:"#1c34d6",EX:"#1c34d6",B1:"#16a34a",B2:"#ea7a12",B3:"#0e9f8e",C:"#7a8f12",A:"#b45309","D+":"#a8e000","D-":"#8b0000",ok24:"#7cc4e8","17H3":"#9ad11a",DRP:"#f3a8a0",DCP:"#ff8ad8",JC:"#556",RDV:"#556"};
+const TXT={"D+":"#234","ok24":"#123","17H3":"#234",DRP:"#511",LDG:"#4a2412"};
+const NUIT=new Set(["G1n","G2n","Snn","Ssn","Gss","Gjs","G1N","GJN","SNN","SSN","SNST","JNST","S24","24S"]);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const k=(c,lab,cls)=>`<span class="k ${cls||''}" style="background:${COL[c]||'#888'};color:${TXT[c]||'#fff'}">${esc(lab||c)}</span>`;
+let showAdd=true;
+const arr=v=>v==null?[]:Array.isArray(v)?v:[v];
+const moy=p=>Object.values(R[p].apres).reduce((a,b)=>a+b,0)/4, moy0=p=>Object.values(R[p].avant).reduce((a,b)=>a+b,0)/4;
+const f1=x=>(Math.round(x*10)/10).toString().replace('.',',');
+function grille(){
+ let h='<table><thead><tr><th class="name">Assistant</th><th class="lab"></th>';
+ for(let d=1;d<=31;d++)h+=`<th class="${WE.has(d)?'we':''}">${dow[(d-1)%7]}<br>${d}</th>`;
+ h+='<th class="wk">Moy./sem.</th></tr></thead><tbody>';
+ A.forEach(p=>{const fx=D.fixe[p],ds=D.des[p]||{},r=R[p];
+  h+=`<tr><td class="name" rowspan="2">${esc(p)}<small>${r.exclu?'hors calcul':r.postes.length+' poste(s) ajouté(s)'}</small></td><td class="lab">Planning</td>`;
+  for(let d=1;d<=31;d++){const cs=arr(fx[d]);let c=cs.map(x=>k(x,x.replace('*',''))).join('');
+   if(!cs.some(x=>!["D-"].includes(x))&&arr(fx[d-1]).some(x=>NUIT.has(x)))c+=k("LDG");
+   if(showAdd)r.postes.filter(x=>x.d===d).forEach(x=>c+=k(x.nom,x.nom+" "+x.site,"add"));
+   h+=`<td class="c ${WE.has(d)?'we':''}">${c}</td>`}
+  const m=moy(p),m0=moy0(p);
+  h+=`<td class="wk" rowspan="2">${r.exclu?'–':`${f1(m0)} → <span class="${m<47.4?'lo':'up'}">${f1(showAdd?m:m0)}h</span>`}</td></tr><tr class="sep"><td class="lab">Desiderata</td>`;
+  for(let d=1;d<=31;d++){let c='';if((ds.Dp||[]).includes(d))c+=k("D+");if((ds.OK24||[]).includes(d))c+=k("ok24");if((ds.Dm||[]).includes(d))c+=k("D-");
+   if((ds.STOP||[]).includes(d))c+=k("17H3");if((ds.DRP||[]).includes(d))c+=k("DRP","D RP");if((ds.DCP||[]).includes(d))c+=k("DCP","D CP");
+   if((ds.JC||[]).includes(d))c+=k("JC");if((ds.RDV||[]).includes(d))c+=k("RDV");
+   h+=`<td class="c ${WE.has(d)?'we':''}">${c}</td>`}h+='</tr>'});
+ document.getElementById('grille').innerHTML=h+'</tbody></table>'}
+function heures(){
+ let h='<table class="bil"><thead><tr><th class="l">Assistant</th><th>Postes NDB</th><th>Postes ST</th>'+Object.entries(W).map(([w,js])=>`<th>Semaine ${w}<br><small>${js[0]}–${js[js.length-1]} janv.</small></th>`).join('')+'<th>Moyenne</th></tr></thead><tbody>';
+ A.filter(p=>!R[p].exclu).forEach(p=>{const r=R[p];
+  h+=`<tr><td class="l">${esc(p)}</td><td>${r.postes.filter(x=>x.site==='NDB').length}</td><td>${r.postes.filter(x=>x.site==='ST').length}</td>`+Object.keys(W).map(w=>{const a=r.avant[w],b=r.apres[w];
+   return `<td>${f1(a)} → <span class="${b>60?'lo':b>48.5?'hi':b<47.5?'lo':'up'}">${f1(b)}</span></td>`}).join('')+
+   `<td><b class="${moy(p)<47.4?'lo':'up'}">${f1(moy(p))}h</b></td></tr>`});
+ document.getElementById('heures').innerHTML=h+'</tbody></table><p style="padding:6px 10px;color:#66757d;font-size:11.5px">Avant → après ajout des postes de jour. Vert : 48h atteintes. Orange : entre 48 et 60h. Rouge : sous 48h, ou au-dessus de 60h à cause des encodages existants.</p>'}
+function dp(){
+ let h='<table class="bil"><thead><tr><th class="l">Assistant</th><th class="l">D+ obtenus</th><th class="l">D+ non obtenus (raison)</th><th class="l">Postes ajoutés</th></tr></thead><tbody>';
+ A.filter(p=>!R[p].exclu).forEach(p=>{const v=R[p].dp||{};const ds=Object.keys(v).map(Number);
+  const ok=ds.filter(d=>!v[d].startsWith('non')),no=ds.filter(d=>v[d].startsWith('non'));
+  h+=`<tr><td class="l">${esc(p)}</td><td class="l">${ok.map(d=>'<b>'+d+'</b> '+esc(v[d].replace('déjà encodé : ',''))).join(', ')||'–'}</td>
+  <td class="l ${no.length?'lo':''}" style="font-weight:400">${no.map(d=>'<b>'+d+'</b> : '+esc(v[d].replace('non : ',''))).join('<br>')||'–'}</td>
+  <td class="l">${R[p].postes.map(x=>x.d+' '+x.nom+' '+x.site).join(', ')||'–'}</td></tr>`});
+ document.getElementById('dp').innerHTML=h+'</tbody></table>'}
+function jour(){
+ const hh=x=>Math.floor(x)+'h'+(x%1?'30':'');
+ let h='<table class="bil"><thead><tr><th class="l">Jour</th>'+D.postes.map(x=>`<th>${x[0]} ${x[1]}<br><small>${hh(x[2])}–${hh(x[3])}</small></th>`).join('')+'<th class="l">B2 supplémentaires<br><small>10h–20h</small></th></tr></thead><tbody>';
+ for(let d=4;d<=31;d++){const we=WE.has(d);const x=D.grille['x|'+d]||[];
+  h+=`<tr><td class="l ${we?'we':''}"><b>${dow[(d-1)%7]} ${d}</b></td>`+D.postes.map((_,k)=>{if(we)return `<td class="we" style="color:#66757d">garde WE</td>`;const p=D.grille[d+'|'+k];return `<td>${p?esc(p):'<span class="lo">à pourvoir</span>'}</td>`}).join('')+`<td class="l ${we?'we':''}">${x.map(esc).join(', ')||'–'}</td></tr>`}
+ document.getElementById('jour').innerHTML=h+'</tbody></table><p style="padding:6px 10px;color:#66757d;font-size:11.5px">Les nuits (junior et senior par site), le SMUR NDB et ST et les tards sont tenus dans le rôle de garde. Le week-end, les postes de jour sont tenus par les gardes de jour.</p>'}
+function nuits(){
+ const N=D.nuits, AS=new Set(A);
+ const cell=(r,c,role)=>{const v=r[c];if(!v)return `<td style="color:#9aa6ab">–</td>`;
+  const e=r.ecarts[c],cd=r.code[c];
+  return `<td class="${e?'chg':''}" title="${e?'NetPlanning : '+esc(e):''}"><b style="font-weight:${AS.has(v)?600:400}">${esc(v)}</b>${cd?' '+k(cd,cd).replace('class="k ','class="k inl '):''}${e?'<br><small class="lo">NetPlanning : '+esc(e)+'</small>':''}</td>`};
+ let h='<table class="bil nuit"><thead><tr><th rowspan="2" class="l">Nuit</th><th rowspan="2">Horaire</th><th colspan="4" class="site">Site NDB</th><th colspan="4" class="site st">Site ST</th></tr><tr>'+
+  '<th>Senior (NDB 1)</th><th>Junior (NDB 2)</th><th>SMUR NDB</th><th>Coordination</th><th>Senior (Garde 1)</th><th>Junior (Garde 2)</th><th>SMUR ST</th><th>Coordination</th></tr></thead><tbody>';
+ N.forEach(r=>{h+=`<tr><td class="l ${r.we?'we':''}"><b>${dow[(r.d-1)%7]} ${r.d}</b></td><td class="${r.we?'we':''}">${r.horaire}</td>`+
+  cell(r,'ndb1')+cell(r,'ndb2')+cell(r,'smur')+`<td style="color:#66757d">${esc(r.cndb||'–')}</td>`+
+  cell(r,'g1')+cell(r,'g2')+cell(r,'smst')+`<td style="color:#66757d">${esc(r.cst||'–')}</td></tr>`});
+ const ne=N.filter(r=>Object.keys(r.ecarts).length).length;
+ document.getElementById('nuits').innerHTML=h+`</tbody></table><p style="padding:6px 10px;color:#66757d;font-size:11.5px">Source : rôle de garde PDF, tous médecins confondus. Les noms en gras sont des assistants de la liste NetPlanning, avec leur code encodé. ${ne} nuit(s) en jaune : l'encodage NetPlanning de l'assistant ne correspond pas au poste du PDF, à vérifier. Le week-end et le 1er janvier, la nuit va de 18h à 9h. Le SMUR ST de nuit n'existe que certains jours.</p>`}
+function kpis(){const act=A.filter(p=>!R[p].exclu);
+ const req=act.reduce((s,p)=>s+R[p].postes.filter(x=>x.nom!=='B2'||true).length,0);
+ const nb2=Object.keys(D.grille).filter(k=>k.startsWith('x|')).reduce((s,k)=>s+D.grille[k].length,0);
+ const ms=act.map(moy);let dpt=0,dpb=0;act.forEach(p=>Object.values(R[p].dp||{}).forEach(e=>{dpt++;if(!e.startsWith('non'))dpb++}));
+ const ok=ms.filter(x=>x>=47.95).length;
+ document.getElementById('kpis').innerHTML=[[`${D.jours.length*D.postes.length-D.nonpourvus.length}/${D.jours.length*D.postes.length}`,'postes de jour pourvus (dont les A)'],[nb2,'B2 supplémentaires'],[`${ok}/${act.length}`,'assistants à 48h de moyenne ou plus'],[`${f1(Math.min(...ms))}–${f1(Math.max(...ms))}h`,'moyenne hebdomadaire par assistant'],[`${dpb}/${dpt}`,'D+ obtenus'],['0','encodage existant modifié'],[(()=>{const o=act.flatMap(p=>Object.entries(R[p].avant).filter(([w,h])=>h>60).map(([w])=>p+' S'+w));return o.length?o.join(', '):'0'})(),'semaine > 60h déjà encodée']].map(([a,b])=>`<div class="kpi"><b>${esc(a)}</b><span>${b}</span></div>`).join('')}
+function legend(){const L=[["B1","B1 8h–17h30"],["B2","B2 10h–20h"],["B3","B3 8h–17h30 (ST)"],["C","C 8h–17h30 (ST)"],["A","A 8h–17h30 (NDB et ST)"],["G1n","Garde 1 nuit NDB sem"],["G2n","Garde 2 nuit NDB sem"],["Snn","SMUR NDB nuit sem"],["Ssn","SMUR ST nuit sem"],["Gss","Garde senior nuit ST sem"],["Gjs","Garde junior nuit ST sem"],["TANA","Tard A NDB 16h-24h"],["TAAC","Tard AC ST 16-24h"],
+["G1J","Garde 1 jour NDB WE"],["G1N","Garde 1 nuit NDB WE"],["GJJ","Garde junior jour NDB"],["GJN","Garde junior nuit NDB WE"],["SNJ","SMUR NDB jour"],["SNN","SMUR NDB nuit WE"],["S24","SMUR 24h"],["SJST","Garde senior jour ST WE"],["SNST","Garde senior nuit ST WE"],["JJST","Garde junior jour ST WE"],["JNST","Garde junior nuit ST WE"],["STJ","Renfort ST 9-19h"],["TAW","Tard NDB WE 13-24h"],["TST","Tard ST WE 13-24h"],["GAST","Garde A ST jour WE"],["LDG","Lendemain de garde"],
+["CP","Congé payé"],["CSC","Congé scientifique"],["CC","Congé circonstancié"],["SIM","Simulation"],["CO","Cours"],["D+","Desiderata positif"],["D-","Desiderata négatif"],["17H3","Stop à 17h30"]];
+ document.getElementById('legend').innerHTML=L.map(([c,l])=>`<div>${k(c,c,['B1','B2','B3','C','A'].includes(c)?'add':'')}${l}</div>`).join('')}
+function render(){grille();jour();nuits();heures();dp();kpis()}
+document.querySelectorAll('.tabs button[data-v]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button[data-v]').forEach(x=>x.classList.toggle('on',x===b));
+ ['grille','jour','nuits','heures','dp'].forEach(v=>document.getElementById(v).classList.toggle('hide',v!==b.dataset.v))});
+document.getElementById('toggle').onclick=e=>{showAdd=!showAdd;e.target.textContent=showAdd?'Masquer les postes ajoutés':'Afficher les postes ajoutés';grille()};
+legend();render();
+}
+
+const msg=document.getElementById('msg');
+function charger(D,src){try{document.getElementById('src').textContent=src;start(D);msg.textContent='';}catch(e){msg.textContent='Fichier illisible : '+e.message}}
+document.getElementById('fichier').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{charger(JSON.parse(r.result),f.name+' (chargé localement, rien n\'est envoyé)')}catch(err){msg.textContent='JSON invalide : '+err.message}};r.readAsText(f)};
+fetch('data/demo.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(D=>charger(D,'données de démonstration anonymisées'))
+ .catch(()=>{msg.textContent='Chargez un fichier planning (.json) avec le bouton ci-dessus.'});
+}
+</script></body></html>
